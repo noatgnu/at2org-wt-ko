@@ -1,0 +1,68 @@
+{
+  "datasets": [
+    {
+      "id": "at2org",
+      "name": "AT2org",
+      "file": "20260726_AT2org_LITE-WT-KO-ALL_SummaryTable.txt",
+      "idRow": 0,
+      "nameRow": 0,
+      "dataStartRow": 2,
+      "experimentStartCol": 5,
+      "stride": 2,
+      "defaultGenes": [],
+      "defaultLog2fcCutoff": 0.58,
+      "defaultConfidenceCutoff": 1.3,
+      "defaultRankCutoff": 0,
+      "defaultFlipPatterns": [],
+      "labelIncrease": "Increase with LRRK2 inhibition",
+      "labelDecrease": "Decrease with LRRK2 inhibition"
+    }
+  ],
+  "categorization": [
+    {
+      "key": "experimental_group",
+      "label": "Experimental Group",
+      "rules": [],
+      "default": "AT2org",
+      "priorities": { "AT2org": 1 }
+    },
+    {
+      "key": "comparison_type",
+      "label": "Comparison Type",
+      "rules": [
+        { "pattern": "LRRK2-ko", "value": "WT vs KO" }
+      ],
+      "default": "Dose-response",
+      "priorities": { "Dose-response": 1, "WT vs KO": 2 }
+    },
+    {
+      "key": "timepoint",
+      "label": "Timepoint",
+      "rules": [
+        { "pattern": "7D", "value": "7D" },
+        { "pattern": "14D", "value": "14D" }
+      ],
+      "default": "Other",
+      "priorities": { "7D": 1, "14D": 2 }
+    },
+    {
+      "key": "dose",
+      "label": "Dose",
+      "rules": [
+        { "pattern": "([0-9]+nm)", "useCaptureGroup": true }
+      ],
+      "default": "None",
+      "priorities": { "1NM": 1, "3NM": 2, "10NM": 3, "30NM": 4, "100NM": 5 }
+    },
+    {
+      "key": "treatment",
+      "label": "Treatment",
+      "rules": [
+        { "pattern": "MLi2", "value": "MLi2" },
+        { "pattern": "GSK", "value": "GSK" },
+        { "pattern": "DMSO", "value": "DMSO" }
+      ],
+      "default": "Other"
+    }
+  ]
+}
