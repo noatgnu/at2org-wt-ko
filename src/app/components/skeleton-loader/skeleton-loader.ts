@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 /**
  * Skeleton loader component for better perceived performance during data loading.
  * Displays animated placeholder shapes that match the expected content layout.
@@ -6,6 +6,7 @@ import { Component, input } from '@angular/core';
 @Component({
   selector: 'app-skeleton-loader',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="animate-pulse">
       @switch (variant()) {
@@ -15,11 +16,11 @@ import { Component, input } from '@angular/core';
               <div class="flex-1">
                 <div class="h-6 bg-gray-200 rounded w-48 mb-4"></div>
                 <div class="space-y-2">
-                  @for (i of [1,2,3,4,5,6,7,8]; track i) {
+                  @for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) {
                     <div class="flex gap-2">
                       <div class="h-4 bg-gray-200 rounded w-24"></div>
                       <div class="flex-1 flex gap-1">
-                        @for (j of [1,2,3,4,5,6,7,8,9,10]; track j) {
+                        @for (j of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; track j) {
                           <div class="h-4 bg-gray-200 rounded flex-1"></div>
                         }
                       </div>
@@ -28,7 +29,7 @@ import { Component, input } from '@angular/core';
                 </div>
               </div>
               <div class="w-6 flex flex-col gap-1">
-                @for (i of [1,2,3,4,5]; track i) {
+                @for (i of [1, 2, 3, 4, 5]; track i) {
                   <div class="h-8 bg-gray-200 rounded"></div>
                 }
               </div>
@@ -37,14 +38,14 @@ import { Component, input } from '@angular/core';
         }
         @case ('search') {
           <div class="space-y-2 p-2">
-            @for (i of [1,2,3,4,5]; track i) {
+            @for (i of [1, 2, 3, 4, 5]; track i) {
               <div class="h-8 bg-gray-200 rounded"></div>
             }
           </div>
         }
         @case ('filter') {
           <div class="space-y-2 p-2">
-            @for (i of [1,2,3,4]; track i) {
+            @for (i of [1, 2, 3, 4]; track i) {
               <div class="flex items-center gap-2">
                 <div class="h-4 w-4 bg-gray-200 rounded"></div>
                 <div class="h-4 bg-gray-200 rounded flex-1"></div>
@@ -54,7 +55,7 @@ import { Component, input } from '@angular/core';
         }
         @case ('tags') {
           <div class="flex flex-wrap gap-2">
-            @for (i of [1,2,3,4,5,6,7,8]; track i) {
+            @for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) {
               <div class="h-6 bg-gray-200 rounded-full" [style.width.px]="60 + (i % 3) * 20"></div>
             }
           </div>
@@ -68,7 +69,7 @@ import { Component, input } from '@angular/core';
         }
       }
     </div>
-  `
+  `,
 })
 export class SkeletonLoaderComponent {
   variant = input<'heatmap' | 'search' | 'filter' | 'tags' | 'default'>('default');

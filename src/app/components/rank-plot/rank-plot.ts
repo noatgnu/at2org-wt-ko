@@ -1,4 +1,4 @@
-import { Component, input, computed, signal, output } from '@angular/core';
+import { Component, input, computed, signal, output, ChangeDetectionStrategy } from '@angular/core';
 import { PlotlyModule } from 'angular-plotly.js';
 import { RankItem } from '../../models';
 @Component({
@@ -7,7 +7,8 @@ import { RankItem } from '../../models';
   imports: [PlotlyModule],
   templateUrl: './rank-plot.html',
   styleUrl: './rank-plot.scss',
-  host: { 'class': 'block w-full overflow-hidden' }
+  changeDetection: ChangeDetectionStrategy.Eager,
+  host: { class: 'block w-full overflow-hidden' },
 })
 export class RankPlotComponent {
   data = input.required<RankItem[]>();
@@ -23,44 +24,44 @@ export class RankPlotComponent {
       filename: 'rank_plot',
       height: 600,
       width: 800,
-      scale: 1
-    }
+      scale: 1,
+    },
   };
   graphData = computed(() => {
     const rawData = this.data();
     const selected = this.selectedGeneIds();
     if (rawData.length === 0) return { data: [], layout: { height: 300 } };
     const sorted = [...rawData].sort((a, b) => b.score - a.score);
-    const selectedData = sorted.filter(d => selected.has(d.uniprotId));
-    const unselectedData = sorted.filter(d => !selected.has(d.uniprotId));
+    const selectedData = sorted.filter((d) => selected.has(d.uniprotId));
+    const unselectedData = sorted.filter((d) => !selected.has(d.uniprotId));
     const createTrace = (items: RankItem[], isSelected: boolean) => {
       return {
-        x: items.map(d => sorted.indexOf(d) + 1),
-        y: items.map(d => d.score),
-        text: items.map(d => `${d.uniprotId} | ${d.gene}<br>Score: ${d.score.toFixed(2)}<br>Inc: ${d.increase}, Dec: ${d.decrease}, Total: ${d.total}`),
-        customdata: items.map(d => d.uniprotId),
+        x: items.map((d) => sorted.indexOf(d) + 1),
+        y: items.map((d) => d.score),
+        text: items.map(
+          (d) =>
+            `${d.uniprotId} | ${d.gene}<br>Score: ${d.score.toFixed(2)}<br>Inc: ${d.increase}, Dec: ${d.decrease}, Total: ${d.total}`,
+        ),
+        customdata: items.map((d) => d.uniprotId),
         name: isSelected ? 'Selected' : 'Unselected',
         mode: 'markers',
         type: 'scatter',
         hoverinfo: 'text',
         showlegend: true,
         marker: {
-          color: items.map(d => d.score >= 0 ? 'rgb(103, 0, 31)' : 'rgb(5, 48, 97)'),
+          color: items.map((d) => (d.score >= 0 ? 'rgb(103, 0, 31)' : 'rgb(5, 48, 97)')),
           size: isSelected ? 12 : 6,
           symbol: isSelected ? 'diamond' : 'circle',
           opacity: isSelected ? 1.0 : 0.5,
           line: {
             color: '#000',
-            width: isSelected ? 2 : 0
-          }
-        }
+            width: isSelected ? 2 : 0,
+          },
+        },
       };
     };
     return {
-      data: [
-        createTrace(unselectedData, false),
-        createTrace(selectedData, true)
-      ],
+      data: [createTrace(unselectedData, false), createTrace(selectedData, true)],
       layout: {
         title: {
           text: this.title(),
@@ -68,7 +69,7 @@ export class RankPlotComponent {
           x: 0.5,
           xanchor: 'center',
           y: 0.85,
-          pad: { t: 20 }
+          pad: { t: 20 },
         },
         uirevision: this.uiRevision(),
         margin: { l: 50, b: 60, t: 120, r: 20 },
@@ -79,13 +80,13 @@ export class RankPlotComponent {
           orientation: 'h',
           y: -0.25,
           x: 0.5,
-          xanchor: 'center'
+          xanchor: 'center',
         },
-        xaxis: {          
+        xaxis: {
           title: 'Rank',
           showgrid: true,
           gridcolor: '#f3f4f6',
-          automargin: true
+          automargin: true,
         },
         yaxis: {
           title: 'Proportion (Inc - Dec) / Total',
@@ -94,13 +95,13 @@ export class RankPlotComponent {
           zerolinewidth: 1,
           showgrid: true,
           gridcolor: '#f3f4f6',
-          automargin: true
+          automargin: true,
         },
         plot_bgcolor: 'white',
         paper_bgcolor: 'white',
         height: 300,
-        autosize: true
-      }
+        autosize: true,
+      },
     };
   });
   onPlotClick(event: any) {
@@ -111,9 +112,7 @@ export class RankPlotComponent {
   }
   onPlotSelected(event: any) {
     if (event?.points && event.points.length > 0) {
-      const selectedIds = event.points
-        .map((p: any) => p.customdata)
-        .filter((id: any) => id);
+      const selectedIds = event.points.map((p: any) => p.customdata).filter((id: any) => id);
       if (selectedIds.length > 0) {
         this.genesSelected.emit(selectedIds);
       }

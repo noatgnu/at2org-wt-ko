@@ -1,4 +1,11 @@
-import { Component, inject, signal, computed, effect } from '@angular/core';
+import {
+  Component,
+  inject,
+  signal,
+  computed,
+  effect,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
@@ -15,9 +22,17 @@ import { GeneData, ProjectMetadata } from '../models';
 @Component({
   selector: 'app-comparison',
   standalone: true,
-  imports: [RouterLink, FormsModule, HeatmapComponent, CurtainFilterComponent, SkeletonLoaderComponent, FindGenePipe],
+  imports: [
+    RouterLink,
+    FormsModule,
+    HeatmapComponent,
+    CurtainFilterComponent,
+    SkeletonLoaderComponent,
+    FindGenePipe,
+  ],
   templateUrl: './comparison.html',
-  styleUrl: './comparison.scss'
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './comparison.scss',
 })
 export class ComparisonComponent {
   private dataService = inject(DataService);
@@ -54,10 +69,11 @@ export class ComparisonComponent {
     this.selectedHeatmapProteins.set(new Map());
   }
   onHeatmapGeneSelected(uniprotId: string) {
-    const gene = (this.lysoipData()?.genes || []).find(g => g.uniprotId === uniprotId) ||
-                 (this.wclData()?.genes || []).find(g => g.uniprotId === uniprotId);
+    const gene =
+      (this.lysoipData()?.genes || []).find((g) => g.uniprotId === uniprotId) ||
+      (this.wclData()?.genes || []).find((g) => g.uniprotId === uniprotId);
     if (gene) {
-      this.selectedHeatmapProteins.update(map => {
+      this.selectedHeatmapProteins.update((map) => {
         const newMap = new Map(map);
         if (newMap.has(uniprotId)) {
           newMap.delete(uniprotId);
@@ -84,7 +100,7 @@ export class ComparisonComponent {
     const queryParams = new URLSearchParams({
       genes: Array.from(selected.keys()).join(','),
       cutoff: log2fcCut ? log2fcCut.toString() : '',
-      conf: confCut ? confCut.toString() : ''
+      conf: confCut ? confCut.toString() : '',
     });
     const url = `${window.location.origin}${window.location.pathname}?${queryParams.toString()}`;
     window.open(url, '_blank');
@@ -96,15 +112,30 @@ export class ComparisonComponent {
     this.exportService.exportProteinList(selected, format, filename);
   }
   removeHeatmapSelection(uniprotId: string) {
-    this.selectedHeatmapProteins.update(map => {
+    this.selectedHeatmapProteins.update((map) => {
       const newMap = new Map(map);
       newMap.delete(uniprotId);
       return newMap;
     });
   }
   private defaultGenes = [
-    'TMEM175', 'OGA', 'NOD2', 'USP30', 'STING1', 'ATP13A2', 'MCOLN1', 'TLR2', 'GPNMB',
-    'MAPT', 'PARP1', 'BECN1', 'TREM2', 'VPS35', 'CTSB', 'LRRK2', 'GBA'
+    'TMEM175',
+    'OGA',
+    'NOD2',
+    'USP30',
+    'STING1',
+    'ATP13A2',
+    'MCOLN1',
+    'TLR2',
+    'GPNMB',
+    'MAPT',
+    'PARP1',
+    'BECN1',
+    'TREM2',
+    'VPS35',
+    'CTSB',
+    'LRRK2',
+    'GBA',
   ];
   constructor() {
     this.loadBothDatasets();
@@ -113,7 +144,7 @@ export class ComparisonComponent {
     this.isLoading.set(true);
     forkJoin({
       lysoip: this.dataService.loadDataset('lysoip'),
-      wcl: this.dataService.loadDataset('wcl')
+      wcl: this.dataService.loadDataset('wcl'),
     }).subscribe(({ lysoip, wcl }) => {
       this.lysoipData.set(lysoip);
       this.wclData.set(wcl);
@@ -123,7 +154,7 @@ export class ComparisonComponent {
   }
   private applyDefaultGenes(genes: GeneData[]) {
     const ids = new Set<string>();
-    const lowerDefault = this.defaultGenes.map(g => g.toLowerCase());
+    const lowerDefault = this.defaultGenes.map((g) => g.toLowerCase());
     genes.forEach((gene: GeneData) => {
       if (lowerDefault.includes(gene.gene.toLowerCase())) {
         ids.add(gene.uniprotId);
@@ -132,14 +163,23 @@ export class ComparisonComponent {
     this.selectedGeneIds.set(ids);
   }
   applyCurtainFilter(data: string) {
-    const geneTerms = data.split(/[\n,]/).map((s: string) => s.trim().toLowerCase()).filter((s: string) => s);
+    const geneTerms = data
+      .split(/[\n,]/)
+      .map((s: string) => s.trim().toLowerCase())
+      .filter((s: string) => s);
     const matchedIds = new Set<string>();
     const allGenes = this.lysoipData()?.genes || [];
     allGenes.forEach((gene: GeneData) => {
-      const gParts = gene.gene.toLowerCase().split(';').map(p => p.trim());
-      const uParts = gene.uniprotId.toLowerCase().split(';').map(p => p.trim());
-      const match = gParts.some(p => geneTerms.includes(p)) ||
-                    uParts.some(p => geneTerms.includes(p));
+      const gParts = gene.gene
+        .toLowerCase()
+        .split(';')
+        .map((p) => p.trim());
+      const uParts = gene.uniprotId
+        .toLowerCase()
+        .split(';')
+        .map((p) => p.trim());
+      const match =
+        gParts.some((p) => geneTerms.includes(p)) || uParts.some((p) => geneTerms.includes(p));
       if (match) {
         matchedIds.add(gene.uniprotId);
       }
@@ -157,9 +197,9 @@ export class ComparisonComponent {
   confirmBulkAdd() {
     const ids = this.pendingBulkSelection();
     if (ids) {
-      this.selectedGeneIds.update(set => {
+      this.selectedGeneIds.update((set) => {
         const newSet = new Set(set);
-        ids.forEach(id => newSet.add(id));
+        ids.forEach((id) => newSet.add(id));
         return newSet;
       });
     }
@@ -185,29 +225,29 @@ export class ComparisonComponent {
       return new Set(pending);
     }
     const combined = new Set(selected);
-    pending.forEach(id => combined.add(id));
+    pending.forEach((id) => combined.add(id));
     return combined;
   });
   commonGenes = computed(() => {
     const lysoip = this.lysoipData();
     const wcl = this.wclData();
     if (!lysoip || !wcl) return [];
-    const lysoipIds = new Set(lysoip.genes.map(g => g.uniprotId));
-    return wcl.genes.filter(g => lysoipIds.has(g.uniprotId));
+    const lysoipIds = new Set(lysoip.genes.map((g) => g.uniprotId));
+    return wcl.genes.filter((g) => lysoipIds.has(g.uniprotId));
   });
   lysoipOnlyGenes = computed(() => {
     const lysoip = this.lysoipData();
     const wcl = this.wclData();
     if (!lysoip || !wcl) return [];
-    const wclIds = new Set(wcl.genes.map(g => g.uniprotId));
-    return lysoip.genes.filter(g => !wclIds.has(g.uniprotId));
+    const wclIds = new Set(wcl.genes.map((g) => g.uniprotId));
+    return lysoip.genes.filter((g) => !wclIds.has(g.uniprotId));
   });
   wclOnlyGenes = computed(() => {
     const lysoip = this.lysoipData();
     const wcl = this.wclData();
     if (!lysoip || !wcl) return [];
-    const lysoipIds = new Set(lysoip.genes.map(g => g.uniprotId));
-    return wcl.genes.filter(g => !lysoipIds.has(g.uniprotId));
+    const lysoipIds = new Set(lysoip.genes.map((g) => g.uniprotId));
+    return wcl.genes.filter((g) => !lysoipIds.has(g.uniprotId));
   });
   displayedLysoipGenes = computed(() => {
     const data = this.lysoipData();
@@ -216,12 +256,15 @@ export class ComparisonComponent {
     const sortOrder = this.geneSortOrder();
     const filterTerm = this.geneFilterTerm().toLowerCase().trim();
     const genes = data.genes
-      .filter(g => selected.has(g.uniprotId))
-      .filter(g => {
+      .filter((g) => selected.has(g.uniprotId))
+      .filter((g) => {
         if (!filterTerm) return true;
-        return g.gene.toLowerCase().includes(filterTerm) || g.uniprotId.toLowerCase().includes(filterTerm);
+        return (
+          g.gene.toLowerCase().includes(filterTerm) ||
+          g.uniprotId.toLowerCase().includes(filterTerm)
+        );
       })
-      .filter(g => this.passesCutoffs(g, data.projects));
+      .filter((g) => this.passesCutoffs(g, data.projects));
     return this.sortGenes(genes, data.projects, sortOrder);
   });
   displayedWclGenes = computed(() => {
@@ -231,12 +274,15 @@ export class ComparisonComponent {
     const sortOrder = this.geneSortOrder();
     const filterTerm = this.geneFilterTerm().toLowerCase().trim();
     const genes = data.genes
-      .filter(g => selected.has(g.uniprotId))
-      .filter(g => {
+      .filter((g) => selected.has(g.uniprotId))
+      .filter((g) => {
         if (!filterTerm) return true;
-        return g.gene.toLowerCase().includes(filterTerm) || g.uniprotId.toLowerCase().includes(filterTerm);
+        return (
+          g.gene.toLowerCase().includes(filterTerm) ||
+          g.uniprotId.toLowerCase().includes(filterTerm)
+        );
       })
-      .filter(g => this.passesCutoffs(g, data.projects));
+      .filter((g) => this.passesCutoffs(g, data.projects));
     return this.sortGenes(genes, data.projects, sortOrder);
   });
   displayedLysoipOnlyGenes = computed(() => {
@@ -245,8 +291,8 @@ export class ComparisonComponent {
     const selected = this.selectedLysoipOnlyIds();
     const sortOrder = this.geneSortOrder();
     const genes = this.lysoipOnlyGenes()
-      .filter(g => selected.has(g.uniprotId))
-      .filter(g => this.passesCutoffs(g, data.projects));
+      .filter((g) => selected.has(g.uniprotId))
+      .filter((g) => this.passesCutoffs(g, data.projects));
     return this.sortGenes(genes, data.projects, sortOrder);
   });
   displayedWclOnlyGenes = computed(() => {
@@ -255,14 +301,14 @@ export class ComparisonComponent {
     const selected = this.selectedWclOnlyIds();
     const sortOrder = this.geneSortOrder();
     const genes = this.wclOnlyGenes()
-      .filter(g => selected.has(g.uniprotId))
-      .filter(g => this.passesCutoffs(g, data.projects));
+      .filter((g) => selected.has(g.uniprotId))
+      .filter((g) => this.passesCutoffs(g, data.projects));
     return this.sortGenes(genes, data.projects, sortOrder);
   });
   private sortGenes(
     genes: GeneData[],
     projects: ProjectMetadata[],
-    sortOrder: 'none' | 'increase' | 'decrease'
+    sortOrder: 'none' | 'increase' | 'decrease',
   ): GeneData[] {
     if (sortOrder === 'none') return genes;
     const projIndices = new Set(projects.map((_, idx) => idx));
@@ -275,7 +321,7 @@ export class ComparisonComponent {
   private countDirectionForGene(
     gene: GeneData,
     projIndices: Set<number>,
-    direction: 'increase' | 'decrease'
+    direction: 'increase' | 'decrease',
   ): number {
     const log2fcCut = this.log2fcCutoff();
     const confCut = this.confidenceCutoff();
@@ -310,47 +356,59 @@ export class ComparisonComponent {
   lysoipProjects = computed(() => this.lysoipData()?.projects ?? []);
   wclProjects = computed(() => this.wclData()?.projects ?? []);
   lysoipLrrk2Projects = computed(() =>
-    this.lysoipProjects().filter(p => !p.projectName.toUpperCase().includes('GBA'))
+    this.lysoipProjects().filter((p) => !p.projectName.toUpperCase().includes('GBA')),
   );
   lysoipGbaProjects = computed(() =>
-    this.lysoipProjects().filter(p => p.projectName.toUpperCase().includes('GBA'))
+    this.lysoipProjects().filter((p) => p.projectName.toUpperCase().includes('GBA')),
   );
   wclLrrk2Projects = computed(() =>
-    this.wclProjects().filter(p => !p.projectName.toUpperCase().includes('GBA'))
+    this.wclProjects().filter((p) => !p.projectName.toUpperCase().includes('GBA')),
   );
   wclGbaProjects = computed(() =>
-    this.wclProjects().filter(p => p.projectName.toUpperCase().includes('GBA'))
+    this.wclProjects().filter((p) => p.projectName.toUpperCase().includes('GBA')),
   );
   lysoipLrrk2Summary = computed(() =>
-    this.calculateSummary(this.displayedLysoipGenes(), this.lysoipLrrk2Projects(), this.lysoipProjects())
+    this.calculateSummary(
+      this.displayedLysoipGenes(),
+      this.lysoipLrrk2Projects(),
+      this.lysoipProjects(),
+    ),
   );
   lysoipGbaSummary = computed(() =>
-    this.calculateSummary(this.displayedLysoipGenes(), this.lysoipGbaProjects(), this.lysoipProjects())
+    this.calculateSummary(
+      this.displayedLysoipGenes(),
+      this.lysoipGbaProjects(),
+      this.lysoipProjects(),
+    ),
   );
   wclLrrk2Summary = computed(() =>
-    this.calculateSummary(this.displayedWclGenes(), this.wclLrrk2Projects(), this.wclProjects())
+    this.calculateSummary(this.displayedWclGenes(), this.wclLrrk2Projects(), this.wclProjects()),
   );
   wclGbaSummary = computed(() =>
-    this.calculateSummary(this.displayedWclGenes(), this.wclGbaProjects(), this.wclProjects())
+    this.calculateSummary(this.displayedWclGenes(), this.wclGbaProjects(), this.wclProjects()),
   );
   lysoipOnlySummary = computed(() =>
-    this.calculateSummary(this.displayedLysoipOnlyGenes(), this.lysoipProjects(), this.lysoipProjects())
+    this.calculateSummary(
+      this.displayedLysoipOnlyGenes(),
+      this.lysoipProjects(),
+      this.lysoipProjects(),
+    ),
   );
   wclOnlySummary = computed(() =>
-    this.calculateSummary(this.displayedWclOnlyGenes(), this.wclProjects(), this.wclProjects())
+    this.calculateSummary(this.displayedWclOnlyGenes(), this.wclProjects(), this.wclProjects()),
   );
   private calculateSummary(
     genes: GeneData[],
     projects: ProjectMetadata[],
-    allProjects: ProjectMetadata[]
+    allProjects: ProjectMetadata[],
   ): { increase: number; decrease: number; total: number } {
     const log2fcCut = this.log2fcCutoff();
     const confCut = this.confidenceCutoff();
-    const projIndices = new Set(projects.map(p => allProjects.indexOf(p)));
+    const projIndices = new Set(projects.map((p) => allProjects.indexOf(p)));
     let increase = 0;
     let decrease = 0;
     let total = 0;
-    genes.forEach(g => {
+    genes.forEach((g) => {
       g.log2fcs.forEach((val, idx) => {
         if (!projIndices.has(idx) || val === null) return;
         const conf = g.confidences[idx];
@@ -369,25 +427,25 @@ export class ComparisonComponent {
     const term = this.searchTerm().toLowerCase().trim();
     if (term.length < 2) return [];
     return this.commonGenes()
-      .filter(g => g.searchString.includes(term))
+      .filter((g) => g.searchString.includes(term))
       .slice(0, 10);
   });
   lysoipOnlySearchResults = computed(() => {
     const term = this.lysoipOnlySearchTerm().toLowerCase().trim();
     if (term.length < 2) return [];
     return this.lysoipOnlyGenes()
-      .filter(g => g.searchString.includes(term))
+      .filter((g) => g.searchString.includes(term))
       .slice(0, 10);
   });
   wclOnlySearchResults = computed(() => {
     const term = this.wclOnlySearchTerm().toLowerCase().trim();
     if (term.length < 2) return [];
     return this.wclOnlyGenes()
-      .filter(g => g.searchString.includes(term))
+      .filter((g) => g.searchString.includes(term))
       .slice(0, 10);
   });
   addGene(gene: GeneData) {
-    this.selectedGeneIds.update(set => {
+    this.selectedGeneIds.update((set) => {
       const newSet = new Set(set);
       newSet.add(gene.uniprotId);
       return newSet;
@@ -395,7 +453,7 @@ export class ComparisonComponent {
     this.searchTerm.set('');
   }
   removeGene(uniprotId: string) {
-    this.selectedGeneIds.update(set => {
+    this.selectedGeneIds.update((set) => {
       const newSet = new Set(set);
       newSet.delete(uniprotId);
       return newSet;
@@ -405,7 +463,7 @@ export class ComparisonComponent {
     this.selectedGeneIds.set(new Set());
   }
   addLysoipOnlyGene(gene: GeneData) {
-    this.selectedLysoipOnlyIds.update(set => {
+    this.selectedLysoipOnlyIds.update((set) => {
       const newSet = new Set(set);
       newSet.add(gene.uniprotId);
       return newSet;
@@ -413,7 +471,7 @@ export class ComparisonComponent {
     this.lysoipOnlySearchTerm.set('');
   }
   removeLysoipOnlyGene(uniprotId: string) {
-    this.selectedLysoipOnlyIds.update(set => {
+    this.selectedLysoipOnlyIds.update((set) => {
       const newSet = new Set(set);
       newSet.delete(uniprotId);
       return newSet;
@@ -423,7 +481,7 @@ export class ComparisonComponent {
     this.selectedLysoipOnlyIds.set(new Set());
   }
   addWclOnlyGene(gene: GeneData) {
-    this.selectedWclOnlyIds.update(set => {
+    this.selectedWclOnlyIds.update((set) => {
       const newSet = new Set(set);
       newSet.add(gene.uniprotId);
       return newSet;
@@ -431,7 +489,7 @@ export class ComparisonComponent {
     this.wclOnlySearchTerm.set('');
   }
   removeWclOnlyGene(uniprotId: string) {
-    this.selectedWclOnlyIds.update(set => {
+    this.selectedWclOnlyIds.update((set) => {
       const newSet = new Set(set);
       newSet.delete(uniprotId);
       return newSet;

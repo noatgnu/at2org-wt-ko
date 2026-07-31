@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 export interface FilterChip {
   type: 'organ' | 'protein' | 'mutation' | 'treatment' | 'project';
   value: string;
@@ -10,7 +10,8 @@ export interface FilterChip {
   selector: 'app-filter-chips',
   standalone: true,
   templateUrl: './filter-chips.html',
-  styleUrl: './filter-chips.scss'
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './filter-chips.scss',
 })
 export class FilterChipsComponent {
   chips = input.required<FilterChip[]>();
@@ -22,7 +23,7 @@ export class FilterChipsComponent {
       protein: 'bg-blue-100 text-blue-800 border border-blue-200',
       mutation: 'bg-amber-100 text-amber-800 border border-amber-200',
       treatment: 'bg-purple-100 text-purple-800 border border-purple-200',
-      project: 'bg-indigo-100 text-indigo-800 border border-indigo-200'
+      project: 'bg-indigo-100 text-indigo-800 border border-indigo-200',
     };
     return classes[type] || 'bg-gray-100 text-gray-800';
   }

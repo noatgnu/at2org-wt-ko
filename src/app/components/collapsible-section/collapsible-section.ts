@@ -1,4 +1,4 @@
-import { Component, input, signal, effect } from '@angular/core';
+import { Component, input, signal, effect, ChangeDetectionStrategy } from '@angular/core';
 /**
  * Collapsible section wrapper for compact desktop UI.
  * Allows sections to be collapsed to save vertical space.
@@ -6,6 +6,7 @@ import { Component, input, signal, effect } from '@angular/core';
 @Component({
   selector: 'app-collapsible-section',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="bg-white shadow rounded-lg">
       <button
@@ -21,7 +22,12 @@ import { Component, input, signal, effect } from '@angular/core';
           stroke="currentColor"
           viewBox="0 0 24 24"
         >
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M19 9l-7 7-7-7"
+          />
         </svg>
       </button>
       @if (isOpen()) {
@@ -30,7 +36,7 @@ import { Component, input, signal, effect } from '@angular/core';
         </div>
       }
     </div>
-  `
+  `,
 })
 export class CollapsibleSectionComponent {
   title = input.required<string>();
@@ -47,6 +53,6 @@ export class CollapsibleSectionComponent {
     });
   }
   toggle() {
-    this.isOpen.update(v => !v);
+    this.isOpen.update((v) => !v);
   }
 }

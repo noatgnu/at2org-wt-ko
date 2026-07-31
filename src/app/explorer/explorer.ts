@@ -1,4 +1,15 @@
-import { Component, OnInit, inject, signal, computed, effect, input, viewChild, untracked } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  inject,
+  signal,
+  computed,
+  effect,
+  input,
+  viewChild,
+  untracked,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { Location, DatePipe, TitleCasePipe } from '@angular/common';
@@ -21,9 +32,25 @@ import { HistoryService, SelectionHistoryEntry } from '../services/history.servi
 @Component({
   selector: 'app-explorer',
   standalone: true,
-  imports: [FormsModule, DragDropModule, ScrollingModule, CurtainFilterComponent, HeatmapComponent, RankPlotComponent, SkeletonLoaderComponent, TabsComponent, FilterChipsComponent, CollapsibleSectionComponent, RouterLink, FindGenePipe, TitleCasePipe, DatePipe],
+  imports: [
+    FormsModule,
+    DragDropModule,
+    ScrollingModule,
+    CurtainFilterComponent,
+    HeatmapComponent,
+    RankPlotComponent,
+    SkeletonLoaderComponent,
+    TabsComponent,
+    FilterChipsComponent,
+    CollapsibleSectionComponent,
+    RouterLink,
+    FindGenePipe,
+    TitleCasePipe,
+    DatePipe,
+  ],
   templateUrl: './explorer.html',
-  styleUrl: './explorer.scss'
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './explorer.scss',
 })
 export class ExplorerComponent implements OnInit {
   private dataService = inject(DataService);
@@ -79,17 +106,19 @@ export class ExplorerComponent implements OnInit {
 
   toggleSubsetBuilder(groupId: string, event: Event) {
     event.stopPropagation();
-    this.activeSubsetGroupId.update(current => current === groupId ? null : groupId);
+    this.activeSubsetGroupId.update((current) => (current === groupId ? null : groupId));
   }
 
-  selectionHistory = computed(() => this.historyService.getHistoryForDataset(this.currentDataset()));
+  selectionHistory = computed(() =>
+    this.historyService.getHistoryForDataset(this.currentDataset()),
+  );
 
   getFilterSet(key: string): Set<string> {
     return this.filterState().get(key) || new Set();
   }
 
   toggleSubsetCriterion(projectId: string, direction: 'up' | 'down') {
-    this.subsetCriteria.update(map => {
+    this.subsetCriteria.update((map) => {
       const newMap = new Map(map);
       const current = newMap.get(projectId) || 'none';
       if (current === direction) {
@@ -107,9 +136,12 @@ export class ExplorerComponent implements OnInit {
     this.subsetConfidence.set(null);
   }
 
-  createCustomSubset(groupProjects: ProjectMetadata[], mode: 'intersection' | 'union' | 'exclusive') {
+  createCustomSubset(
+    groupProjects: ProjectMetadata[],
+    mode: 'intersection' | 'union' | 'exclusive',
+  ) {
     const criteria = this.subsetCriteria();
-    const activeProjects = groupProjects.filter(p => {
+    const activeProjects = groupProjects.filter((p) => {
       const val = criteria.get(p.projectId);
       return val && val !== 'none';
     });
@@ -117,42 +149,43 @@ export class ExplorerComponent implements OnInit {
 
     const log2fcCut = this.subsetLog2fc() ?? this.log2fcCutoff() ?? 0;
     const confCut = this.subsetConfidence() ?? this.confidenceCutoff() ?? 0;
-    
+
     const allProjs = this.projects();
     const flipped = this.flippedProjectIds();
     const allVisibleProjects = this.filteredProjects();
 
-    const subset = this.allGenes().filter(g => {
-      const activeMatchResults = activeProjects.map(p => {
+    const subset = this.allGenes().filter((g) => {
+      const activeMatchResults = activeProjects.map((p) => {
         const idx = allProjs.indexOf(p);
         let val = g.log2fcs[idx];
         const conf = g.confidences[idx];
         if (val === null || conf === null) return false;
         if (flipped.has(p.projectId)) val *= -1;
-        
+
         const targetDir = criteria.get(p.projectId);
         const passesThresholds = Math.abs(val) >= log2fcCut && conf >= confCut;
         const correctDirection = targetDir === 'up' ? val > 0 : val < 0;
         return passesThresholds && correctDirection;
       });
 
-      const passActive = mode === 'union' 
-        ? activeMatchResults.some(r => r) 
-        : activeMatchResults.every(r => r);
+      const passActive =
+        mode === 'union' ? activeMatchResults.some((r) => r) : activeMatchResults.every((r) => r);
 
       if (!passActive) return false;
 
       if (mode === 'exclusive') {
-        const nonActiveProjects = allVisibleProjects.filter(p => !activeProjects.find(ap => ap.projectId === p.projectId));
-        const targetDirs = new Set(activeProjects.map(p => criteria.get(p.projectId)));
+        const nonActiveProjects = allVisibleProjects.filter(
+          (p) => !activeProjects.find((ap) => ap.projectId === p.projectId),
+        );
+        const targetDirs = new Set(activeProjects.map((p) => criteria.get(p.projectId)));
 
-        const matchesDirectionElsewhere = nonActiveProjects.some(p => {
+        const matchesDirectionElsewhere = nonActiveProjects.some((p) => {
           const idx = allProjs.indexOf(p);
           let val = g.log2fcs[idx];
           const conf = g.confidences[idx];
           if (val === null || conf === null) return false;
           if (flipped.has(p.projectId)) val *= -1;
-          
+
           const passesThresholds = Math.abs(val) >= log2fcCut && conf >= confCut;
           if (!passesThresholds) return false;
 
@@ -160,7 +193,7 @@ export class ExplorerComponent implements OnInit {
           if (val < 0 && targetDirs.has('down')) return true;
           return false;
         });
-        
+
         return !matchesDirectionElsewhere;
       }
 
@@ -168,16 +201,24 @@ export class ExplorerComponent implements OnInit {
     });
 
     if (subset.length > 0) {
-      const names = activeProjects.map(p => {
-        const dir = criteria.get(p.projectId) === 'up' ? '↑' : '↓';
-        return `${p.projectName}${dir}`;
-      }).join(mode === 'union' ? ' | ' : ' & ');
-      
-      const prefix = mode === 'intersection' ? '∩' : (mode === 'exclusive' ? '!' : '∪');
+      const names = activeProjects
+        .map((p) => {
+          const dir = criteria.get(p.projectId) === 'up' ? '↑' : '↓';
+          return `${p.projectName}${dir}`;
+        })
+        .join(mode === 'union' ? ' | ' : ' & ');
+
+      const prefix = mode === 'intersection' ? '∩' : mode === 'exclusive' ? '!' : '∪';
       const suffix = mode === 'exclusive' ? ' (Unique)' : '';
-      const cutInfo = (this.subsetLog2fc() || this.subsetConfidence()) ? ` [FC:${log2fcCut}, C:${confCut}]` : '';
-      
-      this.createTab(subset.map(g => g.uniprotId), `${prefix} ${names}${cutInfo}${suffix} (${subset.length})`, log2fcCut, confCut);
+      const cutInfo =
+        this.subsetLog2fc() || this.subsetConfidence() ? ` [FC:${log2fcCut}, C:${confCut}]` : '';
+
+      this.createTab(
+        subset.map((g) => g.uniprotId),
+        `${prefix} ${names}${cutInfo}${suffix} (${subset.length})`,
+        log2fcCut,
+        confCut,
+      );
     }
   }
 
@@ -190,11 +231,13 @@ export class ExplorerComponent implements OnInit {
   }
 
   createTab(
-    geneIds: string[], 
-    name?: string, 
-    log2fcCut?: number | null, 
+    geneIds: string[],
+    name?: string,
+    log2fcCut?: number | null,
     confCut?: number | null,
-    viewState?: Partial<Omit<HeatmapTab, 'id' | 'name' | 'geneIds' | 'log2fcCutoff' | 'confidenceCutoff'>>
+    viewState?: Partial<
+      Omit<HeatmapTab, 'id' | 'name' | 'geneIds' | 'log2fcCutoff' | 'confidenceCutoff'>
+    >,
   ) {
     const id = Math.random().toString(36).substring(2, 9);
     const tabName = name || `Subset (${geneIds.length})`;
@@ -208,23 +251,34 @@ export class ExplorerComponent implements OnInit {
       filterState: viewState?.filterState ?? this.getFilterStateAsRecord(),
       flippedProjectIds: viewState?.flippedProjectIds ?? Array.from(this.flippedProjectIds()),
       sortStack: viewState?.sortStack ?? [...this.sortStack()],
-      manualProjectOrder: viewState?.manualProjectOrder ?? this.manualProjectOrder().map(p => p.projectId),
+      manualProjectOrder:
+        viewState?.manualProjectOrder ?? this.manualProjectOrder().map((p) => p.projectId),
       manualGeneOrder: viewState?.manualGeneOrder ?? [...this.manualGeneOrder()],
-      maskSubThreshold: viewState?.maskSubThreshold ?? this.maskSubThreshold()
+      maskSubThreshold: viewState?.maskSubThreshold ?? this.maskSubThreshold(),
     };
-    this.tabs.update(t => [...t, newTab]);
+    this.tabs.update((t) => [...t, newTab]);
     this.switchTab(id);
   }
 
   switchTab(tabId: string) {
     this.isSwitching.set(true);
     const currentId = this.activeTabId();
-    this.tabs.update(tabs => tabs.map(t =>
-      t.id === currentId ? { ...t, colorMin: this.displayColorMin(), colorMax: this.displayColorMax(), cellSize: this.displayCellSize(), labelFontSize: this.displayLabelFontSize() } : t
-    ));
+    this.tabs.update((tabs) =>
+      tabs.map((t) =>
+        t.id === currentId
+          ? {
+              ...t,
+              colorMin: this.displayColorMin(),
+              colorMax: this.displayColorMax(),
+              cellSize: this.displayCellSize(),
+              labelFontSize: this.displayLabelFontSize(),
+            }
+          : t,
+      ),
+    );
     setTimeout(() => {
       this.activeTabId.set(tabId);
-      const newTab = this.tabs().find(t => t.id === tabId);
+      const newTab = this.tabs().find((t) => t.id === tabId);
       this.displayColorMin.set(newTab?.colorMin ?? null);
       this.displayColorMax.set(newTab?.colorMax ?? null);
       this.displayCellSize.set(newTab?.cellSize ?? null);
@@ -237,8 +291,8 @@ export class ExplorerComponent implements OnInit {
     if (event) event.stopPropagation();
     if (tabId === 'default') return;
     const currentTabs = this.tabs();
-    const index = currentTabs.findIndex(t => t.id === tabId);
-    const newTabs = currentTabs.filter(t => t.id !== tabId);
+    const index = currentTabs.findIndex((t) => t.id === tabId);
+    const newTabs = currentTabs.filter((t) => t.id !== tabId);
     this.tabs.set(newTabs);
     if (this.activeTabId() === tabId) {
       const nextIndex = Math.min(index, newTabs.length - 1);
@@ -247,7 +301,7 @@ export class ExplorerComponent implements OnInit {
   }
 
   dropExperiment(event: CdkDragDrop<ProjectMetadata[]>) {
-    this.manualProjectOrder.update(projects => {
+    this.manualProjectOrder.update((projects) => {
       const newOrder = [...projects];
       moveItemInArray(newOrder, event.previousIndex, event.currentIndex);
       return newOrder;
@@ -260,7 +314,7 @@ export class ExplorerComponent implements OnInit {
 
   toggleFilter(type: string, value: string) {
     if (type === 'project') {
-      this.selectedProjectIds.update(set => {
+      this.selectedProjectIds.update((set) => {
         const newSet = new Set(set);
         if (newSet.has(value)) newSet.delete(value);
         else newSet.add(value);
@@ -268,7 +322,7 @@ export class ExplorerComponent implements OnInit {
       });
       return;
     }
-    this.filterState.update(map => {
+    this.filterState.update((map) => {
       const newMap = new Map(map);
       const set = new Set(newMap.get(type) || []);
       if (set.has(value)) set.delete(value);
@@ -297,9 +351,9 @@ export class ExplorerComponent implements OnInit {
   });
 
   onHeatmapGeneSelected(uniprotId: string) {
-    const gene = this.allGenes().find(g => g.uniprotId === uniprotId);
+    const gene = this.allGenes().find((g) => g.uniprotId === uniprotId);
     if (gene) {
-      this.selectedHeatmapProteins.update(map => {
+      this.selectedHeatmapProteins.update((map) => {
         const newMap = new Map(map);
         if (newMap.has(uniprotId)) {
           newMap.delete(uniprotId);
@@ -322,9 +376,9 @@ export class ExplorerComponent implements OnInit {
       if (activeId === 'default') {
         this.selectedGeneIds.set(new Set(selected.keys()));
       } else {
-        this.tabs.update(tabs => tabs.map(t => 
-          t.id === activeId ? { ...t, geneIds: Array.from(selected.keys()) } : t
-        ));
+        this.tabs.update((tabs) =>
+          tabs.map((t) => (t.id === activeId ? { ...t, geneIds: Array.from(selected.keys()) } : t)),
+        );
       }
       this.selectedHeatmapProteins.set(new Map());
       this.geneFilterTerm.set('');
@@ -349,11 +403,14 @@ export class ExplorerComponent implements OnInit {
       queryParams: {
         genes: Array.from(selected.keys()).join(','),
         cutoff: log2fcCut ? log2fcCut.toString() : null,
-        conf: confCut ? confCut.toString() : null
-      }
+        conf: confCut ? confCut.toString() : null,
+      },
     });
     const serializedUrl = this.router.serializeUrl(urlTree);
-    const fullUrl = window.location.origin + window.location.pathname + this.location.prepareExternalUrl(serializedUrl);
+    const fullUrl =
+      window.location.origin +
+      window.location.pathname +
+      this.location.prepareExternalUrl(serializedUrl);
     window.open(fullUrl, '_blank');
   }
 
@@ -364,7 +421,7 @@ export class ExplorerComponent implements OnInit {
     this.exportService.exportProteinList(selected, format, filename);
   }
 
-  onExportRequested(event: { scope: 'all' | 'highlighted', format: 'csv' | 'tsv' }) {
+  onExportRequested(event: { scope: 'all' | 'highlighted'; format: 'csv' | 'tsv' }) {
     if (event.scope === 'highlighted') {
       this.exportHighlightedProteins(event.format);
     } else {
@@ -376,7 +433,7 @@ export class ExplorerComponent implements OnInit {
   }
 
   removeHeatmapSelection(uniprotId: string) {
-    this.selectedHeatmapProteins.update(map => {
+    this.selectedHeatmapProteins.update((map) => {
       const newMap = new Map(map);
       newMap.delete(uniprotId);
       return newMap;
@@ -388,11 +445,11 @@ export class ExplorerComponent implements OnInit {
     const confCut = this.confidenceCutoff() || 0;
     const allProjs = this.projects();
     const flipped = this.flippedProjectIds();
-    const projIndices = groupProjects.map(p => allProjs.indexOf(p));
+    const projIndices = groupProjects.map((p) => allProjs.indexOf(p));
 
-    const subset = this.allGenes().filter(g => {
+    const subset = this.allGenes().filter((g) => {
       if (projIndices.length === 0) return false;
-      return projIndices.every(idx => {
+      return projIndices.every((idx) => {
         let val = g.log2fcs[idx];
         const conf = g.confidences[idx];
         if (val === null || conf === null) return false;
@@ -406,28 +463,40 @@ export class ExplorerComponent implements OnInit {
     });
 
     if (subset.length > 0) {
-      this.createTab(subset.map(g => g.uniprotId), `Consistently ${direction === 'increase' ? '↑' : '↓'} (${subset.length})`, log2fcCut, confCut);
+      this.createTab(
+        subset.map((g) => g.uniprotId),
+        `Consistently ${direction === 'increase' ? '↑' : '↓'} (${subset.length})`,
+        log2fcCut,
+        confCut,
+      );
     }
   }
 
-  createUniqueTab(target: ProjectMetadata, groupProjects: ProjectMetadata[], direction: 'increase' | 'decrease') {
+  createUniqueTab(
+    target: ProjectMetadata,
+    groupProjects: ProjectMetadata[],
+    direction: 'increase' | 'decrease',
+  ) {
     const log2fcCut = this.log2fcCutoff() || 0;
     const confCut = this.confidenceCutoff() || 0;
     const allProjs = this.projects();
     const flipped = this.flippedProjectIds();
     const targetIdx = allProjs.indexOf(target);
-    const otherIndices = groupProjects.filter(p => p !== target).map(p => allProjs.indexOf(p));
+    const otherIndices = groupProjects.filter((p) => p !== target).map((p) => allProjs.indexOf(p));
 
-    const subset = this.allGenes().filter(g => {
+    const subset = this.allGenes().filter((g) => {
       let targetVal = g.log2fcs[targetIdx];
       const targetConf = g.confidences[targetIdx];
       if (targetVal === null || targetConf === null) return false;
       if (flipped.has(target.projectId)) targetVal *= -1;
-      
-      const targetPasses = Math.abs(targetVal) >= log2fcCut && targetConf >= confCut && (direction === 'increase' ? targetVal > 0 : targetVal < 0);
+
+      const targetPasses =
+        Math.abs(targetVal) >= log2fcCut &&
+        targetConf >= confCut &&
+        (direction === 'increase' ? targetVal > 0 : targetVal < 0);
       if (!targetPasses) return false;
 
-      return otherIndices.every(idx => {
+      return otherIndices.every((idx) => {
         let v = g.log2fcs[idx];
         const c = g.confidences[idx];
         if (v === null || c === null) return true;
@@ -439,94 +508,171 @@ export class ExplorerComponent implements OnInit {
     });
 
     if (subset.length > 0) {
-      this.createTab(subset.map(g => g.uniprotId), `Unique ${direction === 'increase' ? '↑' : '↓'} to ${target.projectName} (${subset.length})`, log2fcCut, confCut);
+      this.createTab(
+        subset.map((g) => g.uniprotId),
+        `Unique ${direction === 'increase' ? '↑' : '↓'} to ${target.projectName} (${subset.length})`,
+        log2fcCut,
+        confCut,
+      );
     }
   }
 
-  createSharedTab(target: ProjectMetadata, groupProjects: ProjectMetadata[], direction: 'increase' | 'decrease') {
+  createSharedTab(
+    target: ProjectMetadata,
+    groupProjects: ProjectMetadata[],
+    direction: 'increase' | 'decrease',
+  ) {
     const log2fcCut = this.log2fcCutoff() || 0;
     const confCut = this.confidenceCutoff() || 0;
     const allProjs = this.projects();
     const flipped = this.flippedProjectIds();
     const targetIdx = allProjs.indexOf(target);
-    const otherIndices = groupProjects.filter(p => p !== target).map(p => allProjs.indexOf(p));
+    const otherIndices = groupProjects.filter((p) => p !== target).map((p) => allProjs.indexOf(p));
 
-    const subset = this.allGenes().filter(g => {
+    const subset = this.allGenes().filter((g) => {
       let targetVal = g.log2fcs[targetIdx];
       const targetConf = g.confidences[targetIdx];
       if (targetVal === null || targetConf === null) return false;
       if (flipped.has(target.projectId)) targetVal *= -1;
-      
-      const targetPasses = Math.abs(targetVal) >= log2fcCut && targetConf >= confCut && (direction === 'increase' ? targetVal > 0 : targetVal < 0);
+
+      const targetPasses =
+        Math.abs(targetVal) >= log2fcCut &&
+        targetConf >= confCut &&
+        (direction === 'increase' ? targetVal > 0 : targetVal < 0);
       if (!targetPasses) return false;
 
-      return otherIndices.some(idx => {
+      return otherIndices.some((idx) => {
         let v = g.log2fcs[idx];
         const c = g.confidences[idx];
         if (v === null || c === null) return false;
         const projId = allProjs[idx].projectId;
         if (flipped.has(projId)) v *= -1;
-        const passes = Math.abs(v) >= log2fcCut && c >= confCut && (direction === 'increase' ? v > 0 : v < 0);
+        const passes =
+          Math.abs(v) >= log2fcCut && c >= confCut && (direction === 'increase' ? v > 0 : v < 0);
         return passes;
       });
     });
 
     if (subset.length > 0) {
-      this.createTab(subset.map(g => g.uniprotId), `${target.projectName} Shared ${direction === 'increase' ? '↑' : '↓'} (${subset.length})`, log2fcCut, confCut);
+      this.createTab(
+        subset.map((g) => g.uniprotId),
+        `${target.projectName} Shared ${direction === 'increase' ? '↑' : '↓'} (${subset.length})`,
+        log2fcCut,
+        confCut,
+      );
     }
   }
 
   globalSelectedGenes = computed(() => {
     const ids = this.selectedGeneIds();
-    return this.allGenes().filter(g => ids.has(g.uniprotId));
+    return this.allGenes().filter((g) => ids.has(g.uniprotId));
   });
 
   activeTabGeneIds = computed(() => {
     const globalSelected = this.selectedGeneIds();
     const activeId = this.activeTabId();
-    const activeTab = this.tabs().find(t => t.id === activeId);
-    return (activeId === 'default' || !activeTab) ? globalSelected : new Set(activeTab.geneIds);
+    const activeTab = this.tabs().find((t) => t.id === activeId);
+    return activeId === 'default' || !activeTab ? globalSelected : new Set(activeTab.geneIds);
   });
 
   effectiveLog2fcCutoff = computed(() => {
     const globalCut = this.log2fcCutoff() || 0;
     const activeId = this.activeTabId();
-    const activeTab = this.tabs().find(t => t.id === activeId);
-    const tabCut = (activeTab?.log2fcCutoff) || 0;
+    const activeTab = this.tabs().find((t) => t.id === activeId);
+    const tabCut = activeTab?.log2fcCutoff || 0;
     return Math.max(globalCut, tabCut);
   });
 
   effectiveConfidenceCutoff = computed(() => {
     const globalCut = this.confidenceCutoff() || 0;
     const activeId = this.activeTabId();
-    const activeTab = this.tabs().find(t => t.id === activeId);
-    const tabCut = (activeTab?.confidenceCutoff) || 0;
+    const activeTab = this.tabs().find((t) => t.id === activeId);
+    const tabCut = activeTab?.confidenceCutoff || 0;
     return Math.max(globalCut, tabCut);
   });
 
   groupingPresets = computed(() => {
     const categorization = this.config()?.categorization || [];
     if (categorization.length === 0) return [];
-    return categorization.map(cat => {
+    return categorization.map((cat) => {
       const primaryKey = cat.key;
-      const others = categorization.filter(c => c.key !== primaryKey).map(c => c.key);
+      const others = categorization.filter((c) => c.key !== primaryKey).map((c) => c.key);
       const stack = [primaryKey, ...others] as SortCriterion[];
-      const label = [cat.label, ...categorization.filter(c => c.key !== primaryKey).map(c => c.label)].join(' > ');
+      const label = [
+        cat.label,
+        ...categorization.filter((c) => c.key !== primaryKey).map((c) => c.label),
+      ].join(' > ');
       return { label, stack };
     });
   });
 
   sortStack = signal<SortCriterion[]>([]);
   hasMultipleDatasets = computed(() => (this.config()?.datasets?.length || 0) > 1);
-  currentDatasetConfig = computed(() => this.config()?.datasets.find(d => d.id === this.currentDataset()));
+  currentDatasetConfig = computed(() =>
+    this.config()?.datasets.find((d) => d.id === this.currentDataset()),
+  );
 
   private defaultGenesFallback = [
-    'TMEM175', 'OGA', 'NOD2', 'USP30', 'STING1', 'ATP13A2', 'MCOLN1', 'TLR2', 'GPNMB', 'GCG',
-    'MAPT', 'PARP1', 'BECN1', 'CACNA1D', 'TREM2', 'NFE2L2', 'GBAP1', 'TGM2', 'VPS35', 'CTSB',
-    'CDK5', 'GRN', 'FYN', 'NR4A2', 'PSAP', 'SYNJ1', 'FBXO7', 'VPS13C', 'GALC', 'SCARB2',
-    'HMOX1', 'TFEB', 'ZNF746', 'PARK7', 'DNAJC6', 'KLK6', 'USP15', 'CD38', 'RAB32', 'SMPD1',
-    'RILPL1', 'HLA-DRB5', 'SOD1', 'AIMP2', 'CSNK2B', 'RIT2', 'DYRK1A', 'TRAP1', 'SPTLC2', 'NPC1',
-    'GPR37', 'TMEM230', 'KANSL1', 'DNAJC13', 'EIF2AK1', 'PAM', 'MPTP', 'CD84', 'NLRP12', 'LUZP1'
+    'TMEM175',
+    'OGA',
+    'NOD2',
+    'USP30',
+    'STING1',
+    'ATP13A2',
+    'MCOLN1',
+    'TLR2',
+    'GPNMB',
+    'GCG',
+    'MAPT',
+    'PARP1',
+    'BECN1',
+    'CACNA1D',
+    'TREM2',
+    'NFE2L2',
+    'GBAP1',
+    'TGM2',
+    'VPS35',
+    'CTSB',
+    'CDK5',
+    'GRN',
+    'FYN',
+    'NR4A2',
+    'PSAP',
+    'SYNJ1',
+    'FBXO7',
+    'VPS13C',
+    'GALC',
+    'SCARB2',
+    'HMOX1',
+    'TFEB',
+    'ZNF746',
+    'PARK7',
+    'DNAJC6',
+    'KLK6',
+    'USP15',
+    'CD38',
+    'RAB32',
+    'SMPD1',
+    'RILPL1',
+    'HLA-DRB5',
+    'SOD1',
+    'AIMP2',
+    'CSNK2B',
+    'RIT2',
+    'DYRK1A',
+    'TRAP1',
+    'SPTLC2',
+    'NPC1',
+    'GPR37',
+    'TMEM230',
+    'KANSL1',
+    'DNAJC13',
+    'EIF2AK1',
+    'PAM',
+    'MPTP',
+    'CD84',
+    'NLRP12',
+    'LUZP1',
   ];
 
   effectiveHighlightedIds = computed(() => {
@@ -537,7 +683,7 @@ export class ExplorerComponent implements OnInit {
       return new Set(pending);
     }
     const combined = new Set(selected);
-    pending.forEach(id => combined.add(id));
+    pending.forEach((id) => combined.add(id));
     return combined;
   });
 
@@ -551,20 +697,22 @@ export class ExplorerComponent implements OnInit {
         this.selectedProjectIds.set(new Set());
         this.flippedProjectIds.set(new Set());
         this.manualProjectOrder.set([]);
-        this.tabs.set([{ 
-          id: 'default', 
-          name: 'Main Heatmap', 
-          geneIds: [],
-          log2fcCutoff: null,
-          confidenceCutoff: null,
-          selectedProjectIds: [],
-          filterState: {},
-          flippedProjectIds: [],
-          sortStack: [],
-          manualProjectOrder: [],
-          manualGeneOrder: [],
-          maskSubThreshold: true
-        }]);
+        this.tabs.set([
+          {
+            id: 'default',
+            name: 'Main Heatmap',
+            geneIds: [],
+            log2fcCutoff: null,
+            confidenceCutoff: null,
+            selectedProjectIds: [],
+            filterState: {},
+            flippedProjectIds: [],
+            sortStack: [],
+            manualProjectOrder: [],
+            manualGeneOrder: [],
+            maskSubThreshold: true,
+          },
+        ]);
         this.activeTabId.set('default');
         this.log2fcCutoff.set(null);
         this.confidenceCutoff.set(null);
@@ -587,39 +735,41 @@ export class ExplorerComponent implements OnInit {
       const fState = this.filterState();
       const sProjectIds = this.selectedProjectIds();
       const stack = this.sortStack();
-      
-      const filtered = projs.filter((p: any) => {
-        const projectMatch = sProjectIds.size === 0 || sProjectIds.has(p.projectId);
-        let categorizationMatch = true;
-        fState.forEach((selectedValues, key) => {
-          if (selectedValues.size > 0 && !selectedValues.has(p[key])) categorizationMatch = false;
+
+      const filtered = projs
+        .filter((p: any) => {
+          const projectMatch = sProjectIds.size === 0 || sProjectIds.has(p.projectId);
+          let categorizationMatch = true;
+          fState.forEach((selectedValues, key) => {
+            if (selectedValues.size > 0 && !selectedValues.has(p[key])) categorizationMatch = false;
+          });
+          return projectMatch && categorizationMatch;
+        })
+        .sort((a: any, b: any) => {
+          const categorization = this.config()?.categorization || [];
+          for (const criterion of stack) {
+            const cat = categorization.find((c) => c.key === criterion);
+            const priorities = cat?.priorities || {};
+            const valA = (a[criterion] || '').toString();
+            const valB = (b[criterion] || '').toString();
+            const pA = priorities[valA] || priorities[valA.toUpperCase()] || 99;
+            const pB = priorities[valB] || priorities[valB.toUpperCase()] || 99;
+            let cmp = pA - pB;
+            if (cmp === 0) cmp = valA.localeCompare(valB);
+            if (cmp !== 0) return cmp;
+          }
+          return (a.date || '').localeCompare(b.date || '');
         });
-        return projectMatch && categorizationMatch;
-      }).sort((a: any, b: any) => {
-        const categorization = this.config()?.categorization || [];
-        for (const criterion of stack) {
-          const cat = categorization.find(c => c.key === criterion);
-          const priorities = cat?.priorities || {};
-          const valA = (a[criterion] || '').toString();
-          const valB = (b[criterion] || '').toString();
-          const pA = priorities[valA] || priorities[valA.toUpperCase()] || 99;
-          const pB = priorities[valB] || priorities[valB.toUpperCase()] || 99;
-          let cmp = pA - pB;
-          if (cmp === 0) cmp = valA.localeCompare(valB);
-          if (cmp !== 0) return cmp;
-        }
-        return (a.date || '').localeCompare(b.date || '');
-      });
 
       untracked(() => {
         const currentManual = this.manualProjectOrder();
         if (currentManual.length === 0) {
           this.manualProjectOrder.set(filtered);
         } else {
-          const filteredIds = new Set(filtered.map(p => p.projectId));
-          let newManual = currentManual.filter(p => filteredIds.has(p.projectId));
-          const manualIds = new Set(newManual.map(p => p.projectId));
-          filtered.forEach(p => {
+          const filteredIds = new Set(filtered.map((p) => p.projectId));
+          let newManual = currentManual.filter((p) => filteredIds.has(p.projectId));
+          const manualIds = new Set(newManual.map((p) => p.projectId));
+          filtered.forEach((p) => {
             if (!manualIds.has(p.projectId)) newManual.push(p);
           });
           this.manualProjectOrder.set(newManual);
@@ -640,7 +790,7 @@ export class ExplorerComponent implements OnInit {
         sort: this.sortStack().join(','),
         cutoff: log2fcCut !== null && log2fcCut > 0 ? log2fcCut.toString() : null,
         conf: confCut !== null && confCut > 0 ? confCut.toString() : null,
-        mask: this.maskSubThreshold() ? null : "false",
+        mask: this.maskSubThreshold() ? null : 'false',
       };
       this.filterState().forEach((set, key) => {
         if (set.size > 0) queryParams[key] = Array.from(set).join(',');
@@ -648,10 +798,9 @@ export class ExplorerComponent implements OnInit {
       this.router.navigate([this.currentDataset()], {
         queryParams,
         queryParamsHandling: 'merge',
-        replaceUrl: true
+        replaceUrl: true,
       });
     });
-
   }
 
   setPreset(stack: SortCriterion[]) {
@@ -663,13 +812,13 @@ export class ExplorerComponent implements OnInit {
     this.dataService.loadDataset(type).subscribe(({ projects, genes }) => {
       this.projects.set(projects);
       this.allGenes.set(genes);
-      
+
       const params = this.route.snapshot.queryParams;
       const dsConfig = this.currentDatasetConfig();
 
       if (!params['flipped']) {
         const idsToFlip = new Set<string>();
-        projects.forEach(p => {
+        projects.forEach((p) => {
           if (this.isDefaultFlip(p)) {
             idsToFlip.add(p.projectId);
           }
@@ -695,7 +844,7 @@ export class ExplorerComponent implements OnInit {
 
       if (!params['sort']) {
         const categorization = this.config()?.categorization || [];
-        this.sortStack.set(categorization.map(c => c.key) as SortCriterion[]);
+        this.sortStack.set(categorization.map((c) => c.key) as SortCriterion[]);
       }
 
       this.isLoading.set(false);
@@ -705,10 +854,13 @@ export class ExplorerComponent implements OnInit {
   private applyDefaultGenes(genesFromConfig?: string[]) {
     const ids = new Set<string>();
     const defaultList = genesFromConfig || this.defaultGenesFallback;
-    const lowerDefault = defaultList.map(g => g.toLowerCase());
+    const lowerDefault = defaultList.map((g) => g.toLowerCase());
     this.allGenes().forEach((gene: GeneData) => {
-      const geneParts = gene.gene.toLowerCase().split(';').map(p => p.trim());
-      if (geneParts.some(p => lowerDefault.includes(p))) {
+      const geneParts = gene.gene
+        .toLowerCase()
+        .split(';')
+        .map((p) => p.trim());
+      if (geneParts.some((p) => lowerDefault.includes(p))) {
         ids.add(gene.uniprotId);
       }
     });
@@ -716,13 +868,22 @@ export class ExplorerComponent implements OnInit {
   }
 
   applyCurtainFilter(data: string) {
-    const geneTerms = data.split(/[\n,]/).map((s: string) => s.trim().toLowerCase()).filter((s: string) => s);
+    const geneTerms = data
+      .split(/[\n,]/)
+      .map((s: string) => s.trim().toLowerCase())
+      .filter((s: string) => s);
     const matchedIds = new Set<string>();
     this.allGenes().forEach((gene: GeneData) => {
-      const gParts = gene.gene.toLowerCase().split(';').map(p => p.trim());
-      const uParts = gene.uniprotId.toLowerCase().split(';').map(p => p.trim());
-      const match = gParts.some(p => geneTerms.includes(p)) ||
-                    uParts.some(p => geneTerms.includes(p));
+      const gParts = gene.gene
+        .toLowerCase()
+        .split(';')
+        .map((p) => p.trim());
+      const uParts = gene.uniprotId
+        .toLowerCase()
+        .split(';')
+        .map((p) => p.trim());
+      const match =
+        gParts.some((p) => geneTerms.includes(p)) || uParts.some((p) => geneTerms.includes(p));
       if (match) {
         matchedIds.add(gene.uniprotId);
       }
@@ -747,10 +908,10 @@ export class ExplorerComponent implements OnInit {
   activeFilterChips = computed((): FilterChip[] => {
     const chips: FilterChip[] = [];
     this.filterState().forEach((set, key) => {
-      set.forEach(v => chips.push({ type: key as any, value: v }));
+      set.forEach((v) => chips.push({ type: key as any, value: v }));
     });
-    this.selectedProjectIds().forEach(v => {
-      const p = this.projects().find(p => p.projectId === v);
+    this.selectedProjectIds().forEach((v) => {
+      const p = this.projects().find((p) => p.projectId === v);
       if (p) chips.push({ type: 'project' as any, value: p.projectName });
     });
     return chips;
@@ -773,16 +934,20 @@ export class ExplorerComponent implements OnInit {
     const confCut = this.effectiveConfidenceCutoff();
     const sortOrder = this.geneSortOrder();
     const filterTerm = this.geneFilterTerm().toLowerCase().trim();
-    const filteredProjIndices = new Set(this.filteredProjects().map(p => allProjs.indexOf(p)));
+    const filteredProjIndices = new Set(this.filteredProjects().map((p) => allProjs.indexOf(p)));
     const flippedIds = this.flippedProjectIds();
 
-    const genes = this.allGenes().filter(g => activeIds.has(g.uniprotId));
+    const genes = this.allGenes().filter((g) => activeIds.has(g.uniprotId));
 
-    const termFiltered = filterTerm 
-      ? genes.filter(g => g.gene.toLowerCase().includes(filterTerm) || g.uniprotId.toLowerCase().includes(filterTerm))
+    const termFiltered = filterTerm
+      ? genes.filter(
+          (g) =>
+            g.gene.toLowerCase().includes(filterTerm) ||
+            g.uniprotId.toLowerCase().includes(filterTerm),
+        )
       : genes;
 
-    const filtered = termFiltered.filter(g => {
+    const filtered = termFiltered.filter((g) => {
       const hasLog2fcCutoff = log2fcCut !== null && log2fcCut > 0;
       const hasConfCutoff = confCut !== null && confCut > 0;
       if (!hasLog2fcCutoff && !hasConfCutoff) return true;
@@ -809,8 +974,20 @@ export class ExplorerComponent implements OnInit {
 
     if (sortOrder === 'none') return filtered;
     return [...filtered].sort((a, b) => {
-      const countA = this.countDirectionForGene(a, filteredProjIndices, log2fcCut, confCut, sortOrder);
-      const countB = this.countDirectionForGene(b, filteredProjIndices, log2fcCut, confCut, sortOrder);
+      const countA = this.countDirectionForGene(
+        a,
+        filteredProjIndices,
+        log2fcCut,
+        confCut,
+        sortOrder,
+      );
+      const countB = this.countDirectionForGene(
+        b,
+        filteredProjIndices,
+        log2fcCut,
+        confCut,
+        sortOrder,
+      );
       return countB - countA;
     });
   });
@@ -820,7 +997,7 @@ export class ExplorerComponent implements OnInit {
     projIndices: Set<number>,
     log2fcCut: number | null,
     confCut: number | null,
-    direction: 'increase' | 'decrease'
+    direction: 'increase' | 'decrease',
   ): number {
     let count = 0;
     const flippedIds = this.flippedProjectIds();
@@ -831,7 +1008,7 @@ export class ExplorerComponent implements OnInit {
       const conf = gene.confidences[idx];
       const passesConf = confCut === null || confCut <= 0 || (conf !== null && conf >= confCut);
       const passesLog2fc = log2fcCut === null || log2fcCut <= 0 || Math.abs(val) >= log2fcCut;
-      
+
       if (passesConf && passesLog2fc) {
         let v = val;
         if (flippedIds.has(projs[idx].projectId)) v *= -1;
@@ -848,7 +1025,7 @@ export class ExplorerComponent implements OnInit {
     const sProjectIds = this.selectedProjectIds();
     const stack = this.sortStack();
     const manualOrder = this.manualProjectOrder();
-    
+
     let filtered = projs.filter((p: any) => {
       const projectMatch = sProjectIds.size === 0 || sProjectIds.has(p.projectId);
       let categorizationMatch = true;
@@ -859,14 +1036,14 @@ export class ExplorerComponent implements OnInit {
     });
 
     if (manualOrder.length > 0) {
-      const filteredIds = new Set(filtered.map(p => p.projectId));
-      return manualOrder.filter(p => filteredIds.has(p.projectId));
+      const filteredIds = new Set(filtered.map((p) => p.projectId));
+      return manualOrder.filter((p) => filteredIds.has(p.projectId));
     }
 
     return [...filtered].sort((a: any, b: any) => {
       const categorization = this.config()?.categorization || [];
       for (const criterion of stack) {
-        const cat = categorization.find(c => c.key === criterion);
+        const cat = categorization.find((c) => c.key === criterion);
         const priorities = cat?.priorities || {};
         const valA = (a[criterion] || '').toString();
         const valB = (b[criterion] || '').toString();
@@ -886,30 +1063,32 @@ export class ExplorerComponent implements OnInit {
     if (!config || projs.length === 0) return [];
     const groupKey = config.categorization[0].key;
     const groups = new Map<string, ProjectMetadata[]>();
-    projs.forEach(p => {
+    projs.forEach((p) => {
       const val = (p as any)[groupKey] || 'Other';
       if (!groups.has(val)) groups.set(val, []);
       groups.get(val)!.push(p);
     });
-    return Array.from(groups.entries()).map(([name, projects]) => ({
-      name,
-      projects
-    })).sort((a, b) => {
-      const cat = config.categorization[0];
-      const priorities = cat.priorities || {};
-      const pA = priorities[a.name] || priorities[a.name.toUpperCase()] || 99;
-      const pB = priorities[b.name] || priorities[b.name.toUpperCase()] || 99;
-      return pA - pB;
-    });
+    return Array.from(groups.entries())
+      .map(([name, projects]) => ({
+        name,
+        projects,
+      }))
+      .sort((a, b) => {
+        const cat = config.categorization[0];
+        const priorities = cat.priorities || {};
+        const pA = priorities[a.name] || priorities[a.name.toUpperCase()] || 99;
+        const pB = priorities[b.name] || priorities[b.name.toUpperCase()] || 99;
+        return pA - pB;
+      });
   });
 
   visibleGroups = computed(() => {
     const hidden = this.hiddenGroups();
-    return this.projectGroups().filter(g => !hidden.has(g.name));
+    return this.projectGroups().filter((g) => !hidden.has(g.name));
   });
 
   toggleGroup(name: string) {
-    this.hiddenGroups.update(s => {
+    this.hiddenGroups.update((s) => {
       const next = new Set(s);
       if (next.has(name)) next.delete(name);
       else next.add(name);
@@ -922,9 +1101,12 @@ export class ExplorerComponent implements OnInit {
     const showOnlySelected = this.showOnlySelectedInRankPlot();
     const globalIds = this.selectedGeneIds();
     const dataMap = new Map<string, RankItem[]>();
-    
-    groups.forEach(group => {
-      dataMap.set(group.name, this.calculateRankData(group.projects, showOnlySelected ? globalIds : undefined));
+
+    groups.forEach((group) => {
+      dataMap.set(
+        group.name,
+        this.calculateRankData(group.projects, showOnlySelected ? globalIds : undefined),
+      );
     });
     return dataMap;
   });
@@ -933,7 +1115,7 @@ export class ExplorerComponent implements OnInit {
     const groups = this.projectGroups();
     const genes = this.displayedGenes();
     const dataMap = new Map<string, { increase: number; decrease: number; total: number }>();
-    groups.forEach(group => {
+    groups.forEach((group) => {
       dataMap.set(group.name, this.calculateHeatmapSummary(group.projects, genes));
     });
     return dataMap;
@@ -945,22 +1127,23 @@ export class ExplorerComponent implements OnInit {
     const flipped = this.flippedProjectIds();
     const log2fcCut = this.log2fcCutoff();
     const confCut = this.confidenceCutoff();
-    const projIndices = projects.map(p => allProjs.indexOf(p));
+    const projIndices = projects.map((p) => allProjs.indexOf(p));
     if (projIndices.length === 0) return [];
 
     const minTotal = Math.ceil(projIndices.length * (this.rankCutoff() / 100));
 
     return allGenes
-      .filter(g => !limitToIds || limitToIds.has(g.uniprotId))
-      .map(g => {
+      .filter((g) => !limitToIds || limitToIds.has(g.uniprotId))
+      .map((g) => {
         let increase = 0;
         let decrease = 0;
         let total = 0;
-        projIndices.forEach(idx => {
+        projIndices.forEach((idx) => {
           let val = g.log2fcs[idx];
           if (val !== null) {
             const conf = g.confidences[idx];
-            const passesConf = confCut === null || confCut <= 0 || (conf !== null && conf >= confCut);
+            const passesConf =
+              confCut === null || confCut <= 0 || (conf !== null && conf >= confCut);
             const passesLog2fc = log2fcCut === null || log2fcCut <= 0 || Math.abs(val) >= log2fcCut;
             if (passesConf && passesLog2fc) {
               total++;
@@ -978,29 +1161,33 @@ export class ExplorerComponent implements OnInit {
           score,
           increase,
           decrease,
-          total
+          total,
         };
-      }).filter(item => item.total > minTotal);
+      })
+      .filter((item) => item.total > minTotal);
   }
 
-  private calculateHeatmapSummary(projects: ProjectMetadata[], genes: GeneData[]): { increase: number; decrease: number; total: number } {
+  private calculateHeatmapSummary(
+    projects: ProjectMetadata[],
+    genes: GeneData[],
+  ): { increase: number; decrease: number; total: number } {
     const projs = this.projects();
     const flippedIds = this.flippedProjectIds();
     const log2fcCut = this.effectiveLog2fcCutoff();
     const confCut = this.effectiveConfidenceCutoff();
-    const projIndices = projects.map(p => projs.indexOf(p));
-    
+    const projIndices = projects.map((p) => projs.indexOf(p));
+
     let increase = 0;
     let decrease = 0;
     let total = 0;
-    
-    genes.forEach(g => {
-      projIndices.forEach(idx => {
+
+    genes.forEach((g) => {
+      projIndices.forEach((idx) => {
         if (idx === -1) return;
         let val = g.log2fcs[idx];
         const conf = g.confidences[idx];
         if (val === null || conf === null) return;
-        const passesConf = confCut === null || confCut <= 0 || (conf >= confCut);
+        const passesConf = confCut === null || confCut <= 0 || conf >= confCut;
         const passesLog2fc = log2fcCut === null || log2fcCut <= 0 || Math.abs(val) >= log2fcCut;
         if (passesConf && passesLog2fc) {
           total++;
@@ -1016,7 +1203,7 @@ export class ExplorerComponent implements OnInit {
   selectGenesFromPlot(uniprotIds: string[]) {
     if (uniprotIds.length === 1) {
       const id = uniprotIds[0];
-      this.selectedGeneIds.update(set => {
+      this.selectedGeneIds.update((set) => {
         const newSet = new Set(set);
         newSet.add(id);
         return newSet;
@@ -1029,9 +1216,9 @@ export class ExplorerComponent implements OnInit {
   confirmBulkAdd() {
     const ids = this.pendingBulkSelection();
     if (ids) {
-      this.selectedGeneIds.update(set => {
+      this.selectedGeneIds.update((set) => {
         const newSet = new Set(set);
-        ids.forEach(id => newSet.add(id));
+        ids.forEach((id) => newSet.add(id));
         return newSet;
       });
     }
@@ -1053,7 +1240,7 @@ export class ExplorerComponent implements OnInit {
   }
 
   toggleFlip(projectId: string) {
-    this.flippedProjectIds.update(set => {
+    this.flippedProjectIds.update((set) => {
       const newSet = new Set(set);
       if (newSet.has(projectId)) newSet.delete(projectId);
       else newSet.add(projectId);
@@ -1065,7 +1252,7 @@ export class ExplorerComponent implements OnInit {
     const dsConfig = this.currentDatasetConfig();
     const patterns = dsConfig?.defaultFlipPatterns || [];
     const name = p.projectName.toLowerCase();
-    return patterns.some(pattern => name.includes(pattern.toLowerCase()));
+    return patterns.some((pattern) => name.includes(pattern.toLowerCase()));
   }
 
   drop(event: CdkDragDrop<string[]>) {
@@ -1081,7 +1268,9 @@ export class ExplorerComponent implements OnInit {
     const maxLength = 2000;
     navigator.clipboard.writeText(url).then(() => {
       if (url.length > maxLength) {
-        alert(`Warning: The current URL is very long (${url.length} characters). It may not work correctly when shared.`);
+        alert(
+          `Warning: The current URL is very long (${url.length} characters). It may not work correctly when shared.`,
+        );
       }
     });
   }
@@ -1130,7 +1319,7 @@ export class ExplorerComponent implements OnInit {
     this.geneSortOrder.set('none');
     this.maskSubThreshold.set(true);
     const idsToFlip = new Set<string>();
-    this.projects().forEach(p => {
+    this.projects().forEach((p) => {
       if (this.isDefaultFlip(p)) {
         idsToFlip.add(p.projectId);
       }
@@ -1142,7 +1331,7 @@ export class ExplorerComponent implements OnInit {
   }
 
   ngOnInit() {
-    this.dataService.loadConfig().subscribe(config => {
+    this.dataService.loadConfig().subscribe((config) => {
       this.config.set(config);
       this.initializeFromUrl();
       this.isInitialized.set(true);
@@ -1165,9 +1354,9 @@ export class ExplorerComponent implements OnInit {
     }
 
     if (config) {
-      config.categorization.forEach(cat => {
+      config.categorization.forEach((cat) => {
         if (params[cat.key]) {
-          this.filterState.update(map => {
+          this.filterState.update((map) => {
             const newMap = new Map(map);
             newMap.set(cat.key, new Set(params[cat.key].split(',')));
             return newMap;
@@ -1253,17 +1442,13 @@ export class ExplorerComponent implements OnInit {
       case 'ArrowDown':
         event.preventDefault();
         if (results.length > 0) {
-          this.highlightedIndex.set(
-            currentIndex < results.length - 1 ? currentIndex + 1 : 0
-          );
+          this.highlightedIndex.set(currentIndex < results.length - 1 ? currentIndex + 1 : 0);
         }
         break;
       case 'ArrowUp':
         event.preventDefault();
         if (results.length > 0) {
-          this.highlightedIndex.set(
-            currentIndex > 0 ? currentIndex - 1 : results.length - 1
-          );
+          this.highlightedIndex.set(currentIndex > 0 ? currentIndex - 1 : results.length - 1);
         }
         break;
       case 'Enter':
@@ -1326,22 +1511,29 @@ export class ExplorerComponent implements OnInit {
       filterState: this.getFilterStateAsRecord(),
       flippedProjectIds: Array.from(this.flippedProjectIds()),
       sortStack: [...this.sortStack()],
-      manualProjectOrder: this.manualProjectOrder().map(p => p.projectId),
+      manualProjectOrder: this.manualProjectOrder().map((p) => p.projectId),
       manualGeneOrder: [...this.manualGeneOrder()],
       maskSubThreshold: this.maskSubThreshold(),
       colorMin: this.displayColorMin(),
       colorMax: this.displayColorMax(),
       cellSize: this.displayCellSize(),
-      labelFontSize: this.displayLabelFontSize()
+      labelFontSize: this.displayLabelFontSize(),
     };
   }
 
   exportSession() {
     const existingTabs = this.tabs();
     const activeId = this.activeTabId();
-    const tabs = existingTabs.map(t => {
+    const tabs = existingTabs.map((t) => {
       if (t.id === 'default') return this.buildDefaultTab();
-      if (t.id === activeId) return { ...t, colorMin: this.displayColorMin(), colorMax: this.displayColorMax(), cellSize: this.displayCellSize(), labelFontSize: this.displayLabelFontSize() };
+      if (t.id === activeId)
+        return {
+          ...t,
+          colorMin: this.displayColorMin(),
+          colorMax: this.displayColorMax(),
+          cellSize: this.displayCellSize(),
+          labelFontSize: this.displayLabelFontSize(),
+        };
       return t;
     });
     const session: HeatmapSession = {
@@ -1353,7 +1545,7 @@ export class ExplorerComponent implements OnInit {
       summaryDisplayMode: this.summaryDisplayMode(),
       isHeatmapSwapped: this.isHeatmapSwapped(),
       geneSortOrder: this.geneSortOrder(),
-      createdAt: Date.now()
+      createdAt: Date.now(),
     };
     const data = JSON.stringify(session, null, 2);
     const blob = new Blob([data], { type: 'application/json' });
@@ -1379,11 +1571,11 @@ export class ExplorerComponent implements OnInit {
             this.loadSession(imported as HeatmapSession);
           } else if (Array.isArray(imported)) {
             const presets = imported as FilterPreset[];
-            presets.forEach(p => {
+            presets.forEach((p) => {
               this.createTab(p.geneIds, p.name, null, null, {
                 filterState: p.filterState,
                 sortStack: p.sortStack,
-                flippedProjectIds: p.flippedProjectIds
+                flippedProjectIds: p.flippedProjectIds,
               });
             });
           }
@@ -1398,41 +1590,61 @@ export class ExplorerComponent implements OnInit {
   }
 
   loadSession(session: HeatmapSession) {
-    const hasDefault = session.tabs.some(t => t.id === 'default');
-    const tabs = hasDefault ? session.tabs : [
-      { id: 'default', name: 'Main Heatmap', geneIds: [], log2fcCutoff: null, confidenceCutoff: null, selectedProjectIds: [], filterState: {}, flippedProjectIds: [], sortStack: [], manualProjectOrder: [], manualGeneOrder: [], maskSubThreshold: true },
-      ...session.tabs
-    ];
+    const hasDefault = session.tabs.some((t) => t.id === 'default');
+    const tabs = hasDefault
+      ? session.tabs
+      : [
+          {
+            id: 'default',
+            name: 'Main Heatmap',
+            geneIds: [],
+            log2fcCutoff: null,
+            confidenceCutoff: null,
+            selectedProjectIds: [],
+            filterState: {},
+            flippedProjectIds: [],
+            sortStack: [],
+            manualProjectOrder: [],
+            manualGeneOrder: [],
+            maskSubThreshold: true,
+          },
+          ...session.tabs,
+        ];
     this.tabs.set(tabs);
 
-    const tabExists = tabs.some(t => t.id === session.activeTabId);
+    const tabExists = tabs.some((t) => t.id === session.activeTabId);
     this.activeTabId.set(tabExists ? session.activeTabId : 'default');
 
     this.rankCutoff.set(session.rankCutoff ?? 0);
-    if (session.summaryDisplayMode !== undefined) this.summaryDisplayMode.set(session.summaryDisplayMode);
+    if (session.summaryDisplayMode !== undefined)
+      this.summaryDisplayMode.set(session.summaryDisplayMode);
     if (session.isHeatmapSwapped !== undefined) this.isHeatmapSwapped.set(session.isHeatmapSwapped);
     if (session.geneSortOrder !== undefined) this.geneSortOrder.set(session.geneSortOrder);
 
-    const defaultTab = tabs.find(t => t.id === 'default');
+    const defaultTab = tabs.find((t) => t.id === 'default');
     if (defaultTab) {
       this.selectedGeneIds.set(new Set(defaultTab.geneIds || []));
       this.log2fcCutoff.set(defaultTab.log2fcCutoff ?? null);
       this.confidenceCutoff.set(defaultTab.confidenceCutoff ?? null);
       this.selectedProjectIds.set(new Set(defaultTab.selectedProjectIds || []));
       const filterState = new Map<string, Set<string>>();
-      Object.entries(defaultTab.filterState || {}).forEach(([k, v]) => filterState.set(k, new Set(v)));
+      Object.entries(defaultTab.filterState || {}).forEach(([k, v]) =>
+        filterState.set(k, new Set(v)),
+      );
       this.filterState.set(filterState);
       this.flippedProjectIds.set(new Set(defaultTab.flippedProjectIds || []));
       this.sortStack.set((defaultTab.sortStack || []) as SortCriterion[]);
       this.maskSubThreshold.set(defaultTab.maskSubThreshold ?? true);
       const allProjs = this.projects();
-      const projMap = new Map(allProjs.map(p => [p.projectId, p]));
-      const mProjs = (defaultTab.manualProjectOrder || []).map(id => projMap.get(id)).filter((p): p is ProjectMetadata => !!p);
+      const projMap = new Map(allProjs.map((p) => [p.projectId, p]));
+      const mProjs = (defaultTab.manualProjectOrder || [])
+        .map((id) => projMap.get(id))
+        .filter((p): p is ProjectMetadata => !!p);
       this.manualProjectOrder.set(mProjs);
       this.manualGeneOrder.set(defaultTab.manualGeneOrder || []);
     }
 
-    const activeTab = tabs.find(t => t.id === (tabExists ? session.activeTabId : 'default'));
+    const activeTab = tabs.find((t) => t.id === (tabExists ? session.activeTabId : 'default'));
     this.displayColorMin.set(activeTab?.colorMin ?? null);
     this.displayColorMax.set(activeTab?.colorMax ?? null);
     this.displayCellSize.set(activeTab?.cellSize ?? null);
